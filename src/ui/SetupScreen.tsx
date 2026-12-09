@@ -4,6 +4,7 @@ import { type MatchSettings, ROUND_COUNTS, ROUND_SECONDS, type RoundCount, type 
 import { DEFAULT_PLAYER_NAME, MAX_NAME_LENGTH } from '../game/player';
 import { Choice } from './Choice';
 import { HowToPlay } from './HowToPlay';
+import { TutorialLink } from './TutorialLink';
 import { newSeed } from './seed';
 
 interface Props {
@@ -98,6 +99,7 @@ export function SetupScreen({
         </form>
       </section>
       <HowToPlay />
+      <TutorialLink />
     </>
   );
 }

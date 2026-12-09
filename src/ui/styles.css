@@ -1264,3 +1264,33 @@ button.danger {
   font-size: 0.8em;
   font-weight: 600;
 }
+
+/* ---------- Developer tutorial link (home screen) ---------- */
+
+.tutorial-link h2 {
+  font-size: 1.125rem;
+  margin-bottom: 8px;
+}
+
+.tutorial-link p {
+  color: var(--text-2);
+  margin: 0 0 16px;
+}
+
+.tutorial-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.tutorial-button:hover {
+  background: var(--accent-soft);
+}

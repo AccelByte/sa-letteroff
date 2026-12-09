@@ -14,6 +14,11 @@ can go with AGS alone, and where that approach stops (see
 
 Built with Vite, React and TypeScript.
 
+**Developer tutorial:** [docs/tutorial.md](docs/tutorial.md) walks through how
+each online feature is designed, configured in AGS and built. The same
+tutorial ships with the game as a web page: choose **Open the developer
+tutorial** on the home screen, or open `/tutorial/` on the dev server.
+
 Contents:
 
 1. [The game](#1-the-game)
@@ -368,14 +373,14 @@ src/net/       The backend interfaces, the in-browser mock and the AGS backend
   profile/       Saving history and reading rankings, with an offline outbox
 src/ui/        React screens
 src/data/      Generated word list (committed)
-scripts/       Word list generator
-docs/          AGS setup reference
+scripts/       Word list generator; tutorial page builder (tutorial.ts)
+docs/          Developer tutorial (tutorial.md, tutorial-images/) and AGS setup reference
 ```
 
 | Script              | What it does                                     |
 | ------------------- | ------------------------------------------------ |
 | `npm run dev`       | Start the dev server                             |
-| `npm run build`     | Typecheck and build to `dist/`                   |
+| `npm run build`     | Typecheck and build to `dist/`, tutorial included |
 | `npm run preview`   | Serve the production build                       |
 | `npm run lint`      | ESLint                                           |
 | `npm run typecheck` | TypeScript, no output                            |
