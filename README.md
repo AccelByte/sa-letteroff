@@ -14,6 +14,11 @@ can go with AGS alone, and where that approach stops (see
 
 Built with Vite, React and TypeScript.
 
+**Developer tutorial:** [docs/tutorial.md](docs/tutorial.md) walks through how
+each online feature is designed, configured in AGS and built. The same
+tutorial ships with the game as a web page: choose **Open the developer
+tutorial** on the home screen, or open `/tutorial/` on the dev server.
+
 Contents:
 
 1. [The game](#1-the-game)
@@ -94,7 +99,9 @@ which is handy for testing and bug reports.
 You need an AGS namespace (AGS Public Cloud or Private Cloud) and an Admin
 Portal account that can manage IAM, Session, Matchmaking, Statistics and
 Leaderboard in it. Everything below can be done in the Admin Portal or with
-the matching admin APIs. [docs/ags-setup.md](docs/ags-setup.md) has the full
+the matching admin APIs. [`ags/setup.json`](ags/setup.json) lists the same
+resources for a coding agent: see [`AGENTS.md`](AGENTS.md) and section 4.3 of
+the [tutorial](docs/tutorial.md#43-create-the-rest-with-a-coding-agent). [docs/ags-setup.md](docs/ags-setup.md) has the full
 settings, the exact requests the game makes, and AGS behaviour verified while
 building the sample.
 
@@ -368,14 +375,15 @@ src/net/       The backend interfaces, the in-browser mock and the AGS backend
   profile/       Saving history and reading rankings, with an offline outbox
 src/ui/        React screens
 src/data/      Generated word list (committed)
-scripts/       Word list generator
-docs/          AGS setup reference
+scripts/       Word list generator; tutorial page builder (tutorial.ts)
+ags/           setup.json: every AGS resource the game needs (used by AGENTS.md)
+docs/          Developer tutorial (tutorial.md, tutorial-images/) and AGS setup reference
 ```
 
 | Script              | What it does                                     |
 | ------------------- | ------------------------------------------------ |
 | `npm run dev`       | Start the dev server                             |
-| `npm run build`     | Typecheck and build to `dist/`                   |
+| `npm run build`     | Typecheck and build to `dist/`, tutorial included |
 | `npm run preview`   | Serve the production build                       |
 | `npm run lint`      | ESLint                                           |
 | `npm run typecheck` | TypeScript, no output                            |

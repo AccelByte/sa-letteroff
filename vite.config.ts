@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
+import { tutorialPlugin } from './scripts/tutorial.ts';
 
 /** Ships LetterOff's licence and the word list notice with the build, next to index.html. */
 function notices(): Plugin {
@@ -47,7 +48,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const useAgs = env.VITE_BACKEND_MODE === 'ags' && !!env.VITE_AGS_BASE_URL;
   return {
-    plugins: [react(), notices()],
+    plugins: [react(), notices(), tutorialPlugin()],
     // Licences of the npm packages bundled into the build (React), as dist/third-party-licenses.md.
     build: { license: { fileName: 'third-party-licenses.md' } },
     server: useAgs ? { proxy: agsProxy(env.VITE_AGS_BASE_URL!.replace(/\/+$/, '')) } : undefined,
