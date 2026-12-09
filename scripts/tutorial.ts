@@ -15,6 +15,8 @@ const SOURCE = 'docs/tutorial.md';
 const IMAGES_DIR = 'docs/tutorial-images';
 
 const EYEBROW = 'AGS implementation guide';
+const SIDEBAR_NOTE =
+  'Uses AGS only, with no game server. For ranked play, move the statistics updates to a trusted service such as AGS Extend.';
 const SUBTITLE =
   'A developer tutorial for guest login, rooms, matchmaking, shared match state and rankings, without a game server.';
 
@@ -94,7 +96,7 @@ export function renderTutorial(markdown: string, repo: string | null = repositor
       },
       code(token: Tokens.Code) {
         const lang = (token.lang ?? '').split(/\s/)[0] ?? '';
-        const label = { ts: 'TypeScript', sh: 'Shell', json: 'JSON', http: 'HTTP' }[lang] ?? lang.toUpperCase();
+        const label = { ts: 'TypeScript', sh: 'Shell', json: 'JSON', http: 'HTTP', prompt: 'Prompt' }[lang] ?? lang.toUpperCase();
         return (
           `<div class="code"><div class="code-bar"><span>${escapeHtml(label)}</span>` +
           `<button type="button" class="copy">Copy</button></div>` +
@@ -165,6 +167,7 @@ function page(p: { title: string; body: string; headings: Heading[]; minutes: nu
 <div class="layout">
   <aside class="toc" aria-label="On this page">
     <details open><summary>On this page</summary><ol>${toc}</ol></details>
+    <p class="sidebar-note">${escapeHtml(SIDEBAR_NOTE)}</p>
   </aside>
   <main id="content">
     <article>
@@ -241,6 +244,8 @@ a { color: var(--accent-deep); text-underline-offset: 3px; }
 .toc li a { display: block; padding: 5px 10px; border-left: 2px solid transparent; color: var(--ink-2); text-decoration: none; }
 .toc li.d3 a { padding-left: 24px; font-size: 13px; color: var(--ink-3); }
 .toc a:hover { color: var(--ink); }
+.sidebar-note { margin: 18px 0 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--paper);
+  border-radius: 0 8px 8px 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
 .toc a.active { border-left-color: var(--accent); color: var(--ink); font-weight: 600; }
 article { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 40px 56px 56px; }
 .eyebrow { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-deep); }

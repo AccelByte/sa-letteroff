@@ -1,0 +1,627 @@
+{
+  "about": "Read by people and coding agents. See AGENTS.md for how an agent applies it, and docs/tutorial.md section 4 for the same steps by hand.",
+  "game": "LetterOff",
+  "manifestVersion": 1,
+  "inputs": {
+    "baseUrl": {
+      "description": "Base URL of the AGS environment, e.g. https://<studio>-<game>.prod.gamingservices.accelbyte.io",
+      "envVar": "VITE_AGS_BASE_URL"
+    },
+    "namespace": {
+      "description": "Game namespace",
+      "envVar": "VITE_AGS_NAMESPACE"
+    },
+    "publicClientId": {
+      "description": "Public IAM client ID from prerequisite iam-client",
+      "envVar": "VITE_AGS_CLIENT_ID"
+    }
+  },
+  "prerequisites": [
+    {
+      "id": "iam-client",
+      "service": "IAM",
+      "doneBy": "person, in the Admin Portal",
+      "adminPortal": "Foundations > Identity & Access > IAM Clients > Create",
+      "settings": {
+        "clientType": "Public (no secret)",
+        "redirectUri": "http://127.0.0.1",
+        "permissions": "none"
+      },
+      "why": "The browser signs players in with this client. Every call uses the player's own token, so it needs no permissions. Never use a confidential client in the browser."
+    },
+    {
+      "id": "device-login",
+      "service": "IAM",
+      "doneBy": "person, in the Admin Portal",
+      "adminPortal": "Foundations > 3rd Party Integrations > Auth & Account Linking > Add New > Device",
+      "settings": {
+        "redirectUri": "http://127.0.0.1",
+        "status": "Active"
+      },
+      "why": "Guest login: the browser exchanges a random device ID for a player token."
+    }
+  ],
+  "steps": [
+    {
+      "id": "session-template",
+      "service": "Session V2",
+      "resource": "session configuration template",
+      "adminPortal": "Multiplayer > Game Sessions > Session Configurations",
+      "existsIf": "a template named letteroff-room exists in the namespace",
+      "settings": {
+        "name": "letteroff-room",
+        "type": "NONE",
+        "minPlayers": 1,
+        "maxPlayers": 2,
+        "joinability": "INVITE_ONLY",
+        "autoJoin": true,
+        "autoLeaveSession": true,
+        "inactiveTimeout": 30,
+        "inviteTimeout": 60,
+        "persistent": false,
+        "textChat": false,
+        "ttlHours": 2
+      },
+      "notes": "Server type NONE: no dedicated server and no peer-to-peer. AGS generates the 6-character join code the game shows as the room code. Field names follow the Session admin API; confirm them against your tool's request schema."
+    },
+    {
+      "id": "matchmaking-ruleset",
+      "service": "Matchmaking V2",
+      "resource": "ruleset",
+      "adminPortal": "Multiplayer > Matchmaking > Rulesets",
+      "existsIf": "a ruleset named letteroff-1v1 exists",
+      "settings": {
+        "name": "letteroff-1v1",
+        "enable_custom_match_function": false,
+        "data": {
+          "alliance": {
+            "min_number": 2,
+            "max_number": 2,
+            "player_min_number": 1,
+            "player_max_number": 1
+          },
+          "match_options": {
+            "options": [
+              {
+                "name": "protocol",
+                "type": "all"
+              }
+            ]
+          },
+          "rebalance_enable": false
+        }
+      },
+      "notes": "1v1 with no skill rules. The protocol match option only pairs tickets from builds with the same online data format."
+    },
+    {
+      "id": "matchmaking-pool",
+      "service": "Matchmaking V2",
+      "resource": "match pool",
+      "dependsOn": [
+        "session-template",
+        "matchmaking-ruleset"
+      ],
+      "adminPortal": "Multiplayer > Matchmaking > Match Pools",
+      "existsIf": "a match pool named letteroff-quick exists",
+      "settings": {
+        "name": "letteroff-quick",
+        "rule_set": "letteroff-1v1",
+        "session_template": "letteroff-room",
+        "match_function": "default",
+        "ticket_expiration_seconds": 60,
+        "auto_accept_backfill_proposal": false
+      },
+      "notes": "Backfill isn't used."
+    },
+    {
+      "id": "statistics",
+      "service": "Statistics",
+      "resource": "28 stat configurations",
+      "adminPortal": "Online > Statistics > Configurations",
+      "api": "POST /social/v1/admin/namespaces/{namespace}/stats (one request per stat)",
+      "existsIf": "a stat with the same statCode exists; compare its settings and report differences instead of changing it",
+      "items": [
+        {
+          "statCode": "letteroff-wins",
+          "name": "LetterOff total wins",
+          "description": "Online matches won against another player.",
+          "minimum": 0,
+          "defaultValue": 0,
+          "incrementOnly": true,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-a",
+          "name": "LetterOff best score: A",
+          "description": "Best score in one 60-second online round with the letter A.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-b",
+          "name": "LetterOff best score: B",
+          "description": "Best score in one 60-second online round with the letter B.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-c",
+          "name": "LetterOff best score: C",
+          "description": "Best score in one 60-second online round with the letter C.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-d",
+          "name": "LetterOff best score: D",
+          "description": "Best score in one 60-second online round with the letter D.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-e",
+          "name": "LetterOff best score: E",
+          "description": "Best score in one 60-second online round with the letter E.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-f",
+          "name": "LetterOff best score: F",
+          "description": "Best score in one 60-second online round with the letter F.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-g",
+          "name": "LetterOff best score: G",
+          "description": "Best score in one 60-second online round with the letter G.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-h",
+          "name": "LetterOff best score: H",
+          "description": "Best score in one 60-second online round with the letter H.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-i",
+          "name": "LetterOff best score: I",
+          "description": "Best score in one 60-second online round with the letter I.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-j",
+          "name": "LetterOff best score: J",
+          "description": "Best score in one 60-second online round with the letter J.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-k",
+          "name": "LetterOff best score: K",
+          "description": "Best score in one 60-second online round with the letter K.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-l",
+          "name": "LetterOff best score: L",
+          "description": "Best score in one 60-second online round with the letter L.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-m",
+          "name": "LetterOff best score: M",
+          "description": "Best score in one 60-second online round with the letter M.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-n",
+          "name": "LetterOff best score: N",
+          "description": "Best score in one 60-second online round with the letter N.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-o",
+          "name": "LetterOff best score: O",
+          "description": "Best score in one 60-second online round with the letter O.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-p",
+          "name": "LetterOff best score: P",
+          "description": "Best score in one 60-second online round with the letter P.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-q",
+          "name": "LetterOff best score: Q",
+          "description": "Best score in one 60-second online round with the letter Q.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-r",
+          "name": "LetterOff best score: R",
+          "description": "Best score in one 60-second online round with the letter R.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-s",
+          "name": "LetterOff best score: S",
+          "description": "Best score in one 60-second online round with the letter S.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-t",
+          "name": "LetterOff best score: T",
+          "description": "Best score in one 60-second online round with the letter T.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-u",
+          "name": "LetterOff best score: U",
+          "description": "Best score in one 60-second online round with the letter U.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-v",
+          "name": "LetterOff best score: V",
+          "description": "Best score in one 60-second online round with the letter V.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-w",
+          "name": "LetterOff best score: W",
+          "description": "Best score in one 60-second online round with the letter W.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-x",
+          "name": "LetterOff best score: X",
+          "description": "Best score in one 60-second online round with the letter X.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-y",
+          "name": "LetterOff best score: Y",
+          "description": "Best score in one 60-second online round with the letter Y.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-best-z",
+          "name": "LetterOff best score: Z",
+          "description": "Best score in one 60-second online round with the letter Z.",
+          "minimum": 0,
+          "maximum": 500,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff",
+            "letteroff_letter"
+          ]
+        },
+        {
+          "statCode": "letteroff-az-best",
+          "name": "LetterOff A-Z best",
+          "description": "Sum of the 26 letter bests.",
+          "minimum": 0,
+          "maximum": 13000,
+          "defaultValue": 0,
+          "incrementOnly": false,
+          "setAsGlobal": false,
+          "setBy": "CLIENT",
+          "isPublic": true,
+          "tags": [
+            "letteroff"
+          ]
+        }
+      ],
+      "notes": "setBy CLIENT because the browser updates them with the player's token. Stat tags may only contain letters, digits and underscores."
+    },
+    {
+      "id": "leaderboards",
+      "service": "Leaderboard V3",
+      "resource": "2 leaderboards",
+      "dependsOn": [
+        "statistics"
+      ],
+      "adminPortal": "Online > Leaderboards",
+      "api": "POST /leaderboard/v3/admin/namespaces/{namespace}/leaderboards",
+      "existsIf": "a leaderboard with the same leaderboardCode exists",
+      "items": [
+        {
+          "leaderboardCode": "letteroff-total-wins",
+          "name": "LetterOff total wins",
+          "statCode": "letteroff-wins",
+          "allTime": true,
+          "descending": true,
+          "cycleIds": []
+        },
+        {
+          "leaderboardCode": "letteroff-az-best",
+          "name": "LetterOff A-Z best",
+          "statCode": "letteroff-az-best",
+          "allTime": true,
+          "descending": true,
+          "cycleIds": []
+        }
+      ]
+    }
+  ],
+  "noSetupNeeded": [
+    "Cloud Save (the game writes player records letteroff-history and letteroff-profile itself)",
+    "Lobby (defaults)",
+    "Basic (server time)"
+  ],
+  "config": {
+    "file": ".env.local",
+    "copyFrom": ".env.example",
+    "gitIgnored": true,
+    "values": {
+      "VITE_BACKEND_MODE": "ags",
+      "VITE_AGS_BASE_URL": "{baseUrl}",
+      "VITE_AGS_NAMESPACE": "{namespace}",
+      "VITE_AGS_CLIENT_ID": "{publicClientId}",
+      "VITE_AGS_SESSION_TEMPLATE": "letteroff-room",
+      "VITE_AGS_MATCH_POOL": "letteroff-quick"
+    },
+    "rule": "Only public values. Never write operator credentials, tokens or client secrets to this file."
+  },
+  "verify": [
+    "Every resource above exists with the listed settings.",
+    "Device login with the public client returns a player token: POST /iam/v3/oauth/platforms/device/token with Basic base64(<publicClientId>:) and device_id=<any test id>.",
+    "With that token, POST /session/v1/public/namespaces/{namespace}/gamesession with configurationName letteroff-room returns a session with a code, then DELETE .../gamesessions/{id}/leave.",
+    "npm run dev, then the acceptance checklist in docs/tutorial.md section 12 with two browsers."
+  ]
+}

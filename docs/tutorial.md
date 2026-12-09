@@ -116,7 +116,12 @@ With the mock backend, two tabs of one browser can already play each other. Open
 
 You need an AGS namespace and an Admin Portal account that can manage IAM, Session, Matchmaking, Statistics and Leaderboard in it. If you don't have one, [sign up for AGS](https://prod.gamingservices.accelbyte.io/auth/register?utm_source=bitbucket&utm_medium=source-code&utm_campaign=sa-content&utm_content=letteroff-tutorial) and create a game namespace.
 
-Every setting below can be made in the Admin Portal or with the admin API. [ags-setup.md](ags-setup.md) lists the exact requests and the AGS behaviour verified while building the sample.
+Start with the public IAM client and device login (4.1 and 4.2) in the Admin Portal. After that, there are two ways to create the rest:
+
+- **With a coding agent (4.3).** [`ags/setup.json`](../ags/setup.json) lists every AGS resource the game needs, in order and with exact settings, and [`AGENTS.md`](../AGENTS.md) tells a coding agent how to apply it. You paste one prompt.
+- **By hand (4.4 to 4.7).** The same resources, step by step in the Admin Portal, with the reason for each setting.
+
+Both end in the same namespace setup. [ags-setup.md](ags-setup.md) has the exact requests and the AGS behaviour verified while building the sample.
 
 ### 4.1 Create a public IAM client
 
@@ -134,7 +139,31 @@ The client needs no permissions because every call carries the signed-in player'
 
 In **3rd Party Integrations > Auth & Account Linking**, add the **Device** platform with redirect URI `http://127.0.0.1` and set it to **Active**. This lets a browser sign in with a device ID it made up, without a sign-up form.
 
-### 4.3 Create the session template
+### 4.3 Create the rest with a coding agent
+
+You need a coding agent, such as Claude Code or Codex, that can call AGS admin APIs in your namespace. The [AccelByte AI Plugin](https://github.com/AccelByte/ai-plugins) adds AGS knowledge and sets up the AccelByte AGS API MCP server; the AGS CLI works too. Open the LetterOff folder in the agent and send:
+
+```prompt
+Set up LetterOff in my AGS environment, following AGENTS.md and ags/setup.json.
+Base URL: https://<your-environment>.gamingservices.accelbyte.io
+Namespace: <your game namespace>
+Public client ID: <the client ID from 4.1>
+```
+
+The agent:
+
+1. checks that the public client and device login from 4.1 and 4.2 are in place;
+2. checks what already exists in the namespace, and never overwrites it;
+3. shows you the plan and waits for your go-ahead before any admin change;
+4. creates the session template, the matchmaking ruleset and pool, 28 statistics and 2 leaderboards;
+5. writes `.env.local` (4.8);
+6. verifies a guest login and creating a room, and tells you what it created.
+
+Read the plan before you approve it. Operator access is for setup only: credentials and tokens must never end up in `.env.local`, another file or a commit. The game itself only uses the public client and player tokens.
+
+To do it by hand instead, or to see why each setting is what it is, follow 4.4 to 4.7.
+
+### 4.4 Create the session template
 
 In **Multiplayer > Game Sessions > Session Configurations**, create a template named `letteroff-room`:
 
@@ -152,7 +181,7 @@ AGS gives each session a 6-character join code. LetterOff shows it as the room c
 
 ![The letteroff-room session template in the Admin Portal.](tutorial-images/portal-session-template.jpg)
 
-### 4.4 Set up matchmaking
+### 4.5 Set up matchmaking
 
 In **Multiplayer > Matchmaking**, create a ruleset named `letteroff-1v1`:
 
@@ -168,7 +197,7 @@ Then create a match pool named `letteroff-quick` that uses ruleset `letteroff-1v
 
 The game sends a `protocol` attribute with every ticket. The `all` match option only pairs tickets with the same value, so two builds with different online formats never end up in one match.
 
-### 4.5 Create the statistics
+### 4.6 Create the statistics
 
 In **Statistics > Configurations**, create 28 statistics. All use minimum 0, default 0, **Set by: Client**, public, and no cycles.
 
@@ -180,7 +209,7 @@ In **Statistics > Configurations**, create 28 statistics. All use minimum 0, def
 
 ![The letter-best statistics in the Admin Portal.](tutorial-images/portal-statistics.jpg)
 
-### 4.6 Create the leaderboards
+### 4.7 Create the leaderboards
 
 In **Leaderboards**, create two Leaderboard V3 boards, both all time and descending, with no cycles:
 
@@ -191,7 +220,7 @@ In **Leaderboards**, create two Leaderboard V3 boards, both all time and descend
 
 Cloud Save and Lobby need no setup.
 
-### 4.7 Point the game at your namespace
+### 4.8 Point the game at your namespace
 
 Copy `.env.example` to `.env.local` and fill it in:
 
@@ -204,7 +233,7 @@ VITE_AGS_SESSION_TEMPLATE=letteroff-room
 VITE_AGS_MATCH_POOL=letteroff-quick
 ```
 
-Every `VITE_` value ends up in the page, so only public values go here. `.env.local` is git-ignored.
+If a coding agent did the setup, it has already written this file. Every `VITE_` value ends up in the page, so only public values go here. `.env.local` is git-ignored.
 
 Run `npm run dev` again. In AGS mode, the Vite dev server forwards the AGS paths (`/iam`, `/session`, `/match2`, `/basic`, `/cloudsave`, `/social`, `/leaderboard` and the `/lobby` WebSocket) to your environment, so the browser only talks to `localhost`. See `vite.config.ts`.
 
@@ -525,6 +554,17 @@ LetterOff keeps everything in the browser to show how far a casual game can go w
 
 The rest carries over: one session per match, leader storage for the referee, member storage for each player's input, Lobby notifications applied directly, and times written on the server clock.
 
+To plan the same design for your own game with a coding agent, open your game's project, put this repository somewhere the agent can read it, and send:
+
+```prompt
+Read the LetterOff sample (docs/tutorial.md and src/net/ags/) as a reference.
+Plan how my game can use the same approach: AGS guest login, one Session V2
+game session per match with leader and member storage, Lobby storage
+notifications, and Statistics with Leaderboards. List what my game would keep
+in each storage, which player decides conflicts, and which AGS resources I need.
+Show me the plan before changing any code.
+```
+
 ## 14. Explore the implementation
 
 | File | What it shows |
@@ -538,6 +578,8 @@ The rest carries over: one session per match, leader storage for the referee, me
 | [`src/game/online/host.ts`](../src/game/online/host.ts) | The host's round flow and word decisions |
 | [`src/online/controller.ts`](../src/online/controller.ts) | One player's side of an online match |
 | [`src/net/mock/mockBackend.ts`](../src/net/mock/mockBackend.ts) | The in-browser stand-in for AGS |
+| [`ags/setup.json`](../ags/setup.json) | Every AGS resource the game needs, for a coding agent or by hand |
+| [`AGENTS.md`](../AGENTS.md) | How a coding agent sets up AGS and works on the code |
 | [`docs/ags-setup.md`](ags-setup.md) | Every AGS setting and request, with behaviour verified against a live namespace |
 
 ## Build your own online game
